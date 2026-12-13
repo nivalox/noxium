@@ -1,22 +1,26 @@
-# Bot Archive (for Chess.com) — v1.0.0
+# Noxium
 
-An unofficial Firefox & Chrome extension that restores **253 retired seasonal & event bots** across **53 groups** (2021–2026) directly into `chess.com/play/computer`, complete with year filter tabs and live dialogue for **217 bots**.
+An unofficial Firefox & Chrome extension that restores **256 retired seasonal & event bots** across **54 groups** (2021–2026) directly into `chess.com/play/computer`, complete with year filter tabs and live dialogue for **225 bots**.
 
 > [!NOTE]
-> **Desktop only:** This extension is built for desktop browsers (Firefox, Chrome, Edge, Brave). Mobile support (iOS/Android) is not planned.
+> **Desktop first:** Firefox, Chrome, Edge, and Brave on desktop are the supported targets.
+> **Mobile (experimental):** Firefox for Android can run the Firefox build and the UI now adapts to small touch screens, but it has not been tested on a device and Chess.com's mobile layout may not match the selectors this extension uses. Chrome on Android and iOS browsers do not support these extensions.
 
 > **Disclaimer:** This is an independent, non-commercial fan project. It is **not affiliated with, endorsed by, or sponsored by Chess.com**. It only modifies the computer-bot selection page and does not provide engine assistance, move suggestions, or anything affecting live games against human players.
 
 ## Features
-- **253 Archived Bots / 53 Groups** spanning 2021–2026 (including Holiday, Halloween, Mom Bots, Moo Deng, Chess Divers, Kingdom Chess, A.I. Bots, and more).
-- **217 Bots with Live Speech** served from official dialogue assets.
+- **256 Archived Bots / 54 Groups** spanning 2021–2026 (including Holiday, Halloween, Mom Bots, Moo Deng, Chess Divers, Kingdom Chess, A.I. Bots, and more).
+- **225 Bots with Live Speech** (220 complete, 5 partial) served from official dialogue assets.
+- **97 Opening Books** bundled for bot personalities.
 - **Year Filter Tabs** injected cleanly into `/play/computer`.
+- **Smooth Motion:** year tabs cross-fade the group list, groups stagger in, and bots fade in when a group opens (respects your reduced-motion setting).
+- **Touch Friendly UI:** horizontally scrolling year tabs, larger tap targets, and a responsive popup.
 - **Popup Controls** to toggle archive injection, show/hide pre-v2 (2021–2023) profile-only bots, and inspect RPC calls.
 
 
 ## Installation (Firefox)
 
-1. Download the latest Firefox `.zip` from the [Releases](https://github.com/customlol/chess-bot-archive/releases) page (don't use the green **Code → Download ZIP** button).
+1. Download the latest Firefox `.zip` from the [Releases](https://github.com/customlol/noxium/releases) page (don't use the green **Code → Download ZIP** button).
 2. Extract the archive into your extension folder.
 3. Open `about:debugging#/runtime/this-firefox` in Firefox.
 4. Click **Load Temporary Add-on...** and select `manifest.json` (or click **Reload** if updating).
@@ -24,7 +28,7 @@ An unofficial Firefox & Chrome extension that restores **253 retired seasonal & 
 
 ## Installation (Chrome/Edge/Brave)
 
-1. Download the latest Chrome `.zip` from the [Releases](https://github.com/customlol/chess-bot-archive/releases) page (don't use the green **Code → Download ZIP** button).
+1. Download the latest Chrome `.zip` from the [Releases](https://github.com/customlol/noxium/releases) page (don't use the green **Code → Download ZIP** button).
 2. Extract the archive into its own folder (make sure `manifest.json` sits directly inside the folder you pick, not nested one level deeper).
 3. Open `chrome://extensions` in Chrome (or `edge://extensions` / `brave://extensions` on Chromium-based browsers).
 4. Turn on **Developer mode** in the top-right corner.
@@ -36,13 +40,13 @@ An unofficial Firefox & Chrome extension that restores **253 retired seasonal & 
 
 ## Missing Dialogue / Lost Media Callout
 
-**217 of 253** archived bots include their complete original Chess.com v2 speech files, and **5** additional bots (**Scaredy Cat**, **Angry Cat**, **Mr. Grumpers**, **Catspurrov**, and **M3GAN**) include partial verbatim dialogue restored from 2023 community logs.
+**220 of 256** archived bots include their complete original Chess.com v2 speech files, and **5** additional bots (**Scaredy Cat**, **Angry Cat**, **Mr. Grumpers**, **Catspurrov**, and **M3GAN**) include partial verbatim dialogue restored from 2023 community logs.
 
 The remaining **31 pre-v2 bots** (2021–2023) used Chess.com's legacy inline `phraseList` system loaded dynamically into `sessionStorage` (`bot-personalities-data-...`) rather than standalone `speech-assets.chess.com` files, and their raw payloads were never captured by public web archives. They are still 100% playable with their ratings, styles, and avatars, just silent in chat.
 
 **Help complete the archive!** If you saved a browser `sessionStorage` dump (`bot-personalities-data-...`) or HAR capture from Chess.com between **October 2021 and mid-2023**, please open an issue or PR! We are specifically looking for full `phraseList` dialogue for:
 
-- **Cat Bots (Jan 2023 — partial speech only):** Scaredy Cat (`ScaredyCatBot`), Angry Cat (`AngryDinnerCatBot`), Mr. Grumpers (`MrGrumpersBot`), Catspurrov (`CatspurrovBot`), M3GAN (`M3GANbot`)
+- **Cat Bots (Jan 2023 - partial speech only):** Scaredy Cat (`ScaredyCatBot`), Angry Cat (`AngryDinnerCatBot`), Mr. Grumpers (`MrGrumpersBot`), Catspurrov (`CatspurrovBot`), M3GAN (`M3GANbot`)
 - **A.I. Bots (2023):** PAL 9000 (`Pal9000Bot`), Skyweb (`SkyWebBot`), Agent Chess (`AgentChessbot1`)
 - **Artist Bots (2023):** Donatello (`donatello-bardi`), Raphael (`raphael-urbino`), Artemisia (`artemisia-gentileschi`), Michelangelo (`michelangelo-simoni`), Leonardo (`leonardo-da-vinci`)
 - **Super Plumber Bots (2023):** Boshi (`BoshiBot`), Fabigi (`FabigiBot`), Lario (`LarioBot`), Princess Nectarine (`PrincessNectarineBot`), Howser (`HowserBot`)
@@ -53,6 +57,41 @@ The remaining **31 pre-v2 bots** (2021–2023) used Chess.com's legacy inline `p
 - **Holiday 2021–2022:** Powder the Snowman (`powder-bot`), Eve the Elf (`Eve-Bot`), Dash the Reindeer (`Dash-Bot`)
 
 
+
+## Project Structure
+
+```
+noxium/
+├── src/
+│   ├── firefox/        Firefox (MV2) manifest and background script
+│   ├── chrome/         Chrome (MV3) service worker
+│   └── shared/         content script, page hook, popup, styles (both browsers)
+├── data/
+│   ├── archived_bots.json
+│   ├── books/          opening books (.bin) and books_map.json
+│   └── speech/         encrypted dialogue files
+├── icons/              SVG source and Chrome PNG sizes
+├── scripts/
+│   └── release_prep.py build and packaging script
+├── dist/               build output (git ignored)
+├── README.md
+└── LICENSE
+```
+
+## Building from Source
+
+The repo root is no longer loadable directly. Build first, then load the unpacked output:
+
+```bash
+python scripts/release_prep.py --skip-backfill
+```
+
+This writes to `dist/`:
+
+- `firefox-unpacked/` and `noxium-firefox-v<version>.zip`
+- `chrome-unpacked/` and `noxium-chrome-v<version>.zip`
+
+Load `dist/firefox-unpacked/manifest.json` via `about:debugging#/runtime/this-firefox`, or load `dist/chrome-unpacked/` via `chrome://extensions` with Developer mode on. Drop `--skip-backfill` to regenerate the partial cat bot speech files first.
 
 ## FAQ
 
@@ -65,13 +104,13 @@ Almost certainly not. This extension only runs on `/play/computer` to restore re
 <details>
 <summary><b>Does this work on mobile (iOS / Android)?</b></summary>
 
-No—this extension is built for desktop browsers only, and mobile support is not planned.
+No-this extension is built for desktop browsers only, and mobile support is not planned.
 </details>
 
 <details>
 <summary><b>Does this work on Edge, Brave, or Opera?</b></summary>
 
-Yes! Use the **Chrome** `.zip` from the [Releases](https://github.com/customlol/chess-bot-archive/releases) page and load it unpacked at `edge://extensions`, `brave://extensions`, or `opera://extensions`.
+Yes! Use the **Chrome** `.zip` from the [Releases](https://github.com/customlol/noxium/releases) page and load it unpacked at `edge://extensions`, `brave://extensions`, or `opera://extensions`.
 </details>
 
 <details>
@@ -83,13 +122,13 @@ Add-ons loaded through `about:debugging` are temporary by design in standard Fir
 <details>
 <summary><b>Why are some 2021–2023 bots silent in chat?</b></summary>
 
-Older pre-v2 bots loaded their dialogue dynamically instead of using standalone speech files, so some of those original lines weren't captured by public web archives. Those bots are still 100% playable with their ratings, styles, and avatars—just without chat lines until community dumps are found.
+Older pre-v2 bots loaded their dialogue dynamically instead of using standalone speech files, so some of those original lines weren't captured by public web archives. Those bots are still 100% playable with their ratings, styles, and avatars-just without chat lines until community dumps are found.
 </details>
 
 <details>
-<summary><b>Chrome says "Manifest file is missing or unreadable" — how do I fix it?</b></summary>
+<summary><b>Chrome says "Manifest file is missing or unreadable" - how do I fix it?</b></summary>
 
-Make sure you downloaded the **Chrome** `.zip` from the [Releases](https://github.com/customlol/chess-bot-archive/releases) page (not the green **Code → Download ZIP** button), extracted it first, and selected the folder that directly contains `manifest.json`.
+Make sure you downloaded the **Chrome** `.zip` from the [Releases](https://github.com/customlol/noxium/releases) page (not the green **Code → Download ZIP** button), extracted it first, and selected the folder that directly contains `manifest.json`.
 </details>
 
 <details>

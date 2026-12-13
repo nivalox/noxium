@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 """
-Build Firefox (MV2) and Chrome (MV3) release bundles from archived_bots.json.
+Build Noxium Firefox (MV2) and Chrome (MV3) release bundles.
+
+Layout:
+  src/firefox   Firefox manifest + background script
+  src/chrome    Chrome service worker
+  src/shared    scripts, popup and styles used by both browsers
+  data, icons   bundled into both browsers
+  dist          build output (git ignored)
+
+Run from anywhere: python scripts/release_prep.py
 """
 
 import argparse
@@ -95,27 +104,30 @@ LOCAL_SPEECH_FALLBACKS = {
     "zombaru": "data/speech/Zombaru.txt",
 }
 
-FIREFOX_ROOT_FILES = {
-    "manifest.json",
-    "background.js",
-    "content.js",
-    "styles.css",
-    "popup.html",
-    "popup.js",
-    "README.md",
-}
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+PRODUCT_NAME = "Noxium"
+PACKAGE_SLUG = "noxium"
 
-CHROME_ROOT_FILES = {
-    "background_chrome.js",
-    "page_hook.js",
-    "content.js",
-    "styles.css",
-    "popup.html",
-    "popup.js",
-    "README.md",
-}
+# (source path relative to src/, file name inside the built bundle)
+FIREFOX_FILES = [
+    ("firefox/manifest.json", "manifest.json"),
+    ("firefox/background.js", "background.js"),
+    ("shared/content.js", "content.js"),
+    ("shared/styles.css", "styles.css"),
+    ("shared/popup.html", "popup.html"),
+    ("shared/popup.js", "popup.js"),
+]
 
-KEEP_WHEN_TIDYING = FIREFOX_ROOT_FILES | CHROME_ROOT_FILES | {"data", "icons", "dist"}
+CHROME_FILES = [
+    ("chrome/background.js", "background.js"),
+    ("shared/page_hook.js", "page_hook.js"),
+    ("shared/content.js", "content.js"),
+    ("shared/styles.css", "styles.css"),
+    ("shared/popup.html", "popup.html"),
+    ("shared/popup.js", "popup.js"),
+]
+
 IGNORED_FILENAMES = {".DS_Store", "Thumbs.db", "desktop.ini"}
 CHROME_ICON_SIZES = (16, 32, 48, 128)
 
@@ -184,28 +196,6 @@ def backfill_cat_bots(archive_path: Path, force: bool = False) -> int:
         print(f"[+] Updated {archive_path} (speechBotCount={data['meta']['speechBotCount']})")
 
     return updated
-
-
-def tidy_extension_root(root_dir: Path) -> Path:
-    backup_dir = root_dir.parent / f"_{root_dir.name}_dev_backup"
-    backup_dir.mkdir(parents=True, exist_ok=True)
-
-    moved = 0
-    for item in sorted(root_dir.iterdir()):
-        if item.name in KEEP_WHEN_TIDYING or item.name == Path(__file__).name:
-            continue
-        dst = backup_dir / item.name
-        if dst.exists():
-            idx = 2
-            while (backup_dir / f"{item.name}_{idx}").exists():
-                idx += 1
-            dst = backup_dir / f"{item.name}_{idx}"
-        shutil.move(str(item), str(dst))
-        print(f"  [MOVED] {item.name} -> {dst}")
-        moved += 1
-
-    print(f"[+] Moved {moved} item(s) to {backup_dir}")
-    return backup_dir
 
 
 def _png_chunk(tag: bytes, payload: bytes) -> bytes:
@@ -356,7 +346,7 @@ def build_chrome_manifest(ff_manifest: dict) -> dict:
     icon_map = {str(s): f"icons/icon-{s}.png" for s in CHROME_ICON_SIZES}
     return {
         "manifest_version": 3,
-        "name": ff_manifest.get("name", "Bot Archive (for Chess.com)"),
+        "name": ff_manifest.get("name", PRODUCT_NAME),
         "version": ff_manifest.get("version", "2.6.0"),
         "description": ff_manifest.get("description", ""),
         "icons": icon_map,
@@ -367,7 +357,7 @@ def build_chrome_manifest(ff_manifest: dict) -> dict:
             "*://speech-assets.chess.com/*",
         ],
         "background": {
-            "service_worker": "background_chrome.js",
+            "service_worker": "background.js",
         },
         "declarative_net_request": {
             "rule_resources": [
@@ -396,7 +386,7 @@ def build_chrome_manifest(ff_manifest: dict) -> dict:
         "action": {
             "default_icon": icon_map,
             "default_title": ff_manifest.get("browser_action", {}).get(
-                "default_title", ff_manifest.get("name", "Bot Archive (for Chess.com)")
+                "default_title", ff_manifest.get("name", PRODUCT_NAME)
             ),
             "default_popup": ff_manifest.get("browser_action", {}).get("default_popup", "popup.html"),
         },
@@ -444,45 +434,58 @@ def _zip_directory(src_dir: Path, zip_path: Path) -> tuple:
     return added, raw_bytes
 
 
-def build_firefox_package(root_dir: Path, version: str) -> Path:
-    dist_dir = root_dir / "dist"
-    dist_dir.mkdir(parents=True, exist_ok=True)
-    zip_path = dist_dir / f"chess-bot-archive-firefox-v{version}.zip"
-
-    added = 0
-    raw_bytes = 0
+def _stage_files(file_map, dst_dir: Path, patch_popup: bool = False) -> list:
     missing = []
+    for rel_src, out_name in file_map:
+        fp = SRC_DIR / rel_src
+        if not fp.is_file():
+            missing.append(rel_src)
+            continue
+        dst = dst_dir / out_name
+        if patch_popup and out_name == "popup.js":
+            raw_popup = fp.read_text(encoding="utf-8")
+            if "globalThis.browser" not in raw_popup:
+                raw_popup = BROWSER_SHIM + "\n" + raw_popup
+            dst.write_text(raw_popup, encoding="utf-8")
+        else:
+            shutil.copy2(fp, dst)
+    return missing
 
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for fname in sorted(FIREFOX_ROOT_FILES):
-            fp = root_dir / fname
-            if fp.is_file():
-                zf.write(fp, arcname=fname)
-                added += 1
-                raw_bytes += fp.stat().st_size
-            elif fname != "README.md":
-                missing.append(fname)
 
-        for dname in ("data", "icons"):
-            dp = root_dir / dname
-            if not dp.is_dir():
-                missing.append(f"{dname}/")
-                continue
-            for fp in sorted(dp.rglob("*")):
-                if not fp.is_file():
-                    continue
-                if fp.name in IGNORED_FILENAMES or fp.suffix.lower() in {".bak", ".tmp"}:
-                    continue
-                zf.write(fp, arcname=fp.relative_to(root_dir).as_posix())
-                added += 1
-                raw_bytes += fp.stat().st_size
+def _stage_assets(root_dir: Path, dst_dir: Path) -> list:
+    missing = []
+    for dname in ("data", "icons"):
+        dp = root_dir / dname
+        if dp.is_dir():
+            _copy_dir_filtered(dp, dst_dir / dname)
+        else:
+            missing.append(f"{dname}/")
+    return missing
 
+
+def build_firefox_package(root_dir: Path, ff_manifest: dict) -> tuple:
+    version = str(ff_manifest.get("version", "0.0.0")).strip()
+    dist_dir = root_dir / "dist"
+    unpacked_dir = dist_dir / "firefox-unpacked"
+    if unpacked_dir.exists():
+        shutil.rmtree(unpacked_dir)
+    unpacked_dir.mkdir(parents=True, exist_ok=True)
+
+    missing = _stage_files(FIREFOX_FILES, unpacked_dir)
+    missing += _stage_assets(root_dir, unpacked_dir)
+    (unpacked_dir / "manifest.json").write_text(
+        json.dumps(ff_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+    zip_path = dist_dir / f"{PACKAGE_SLUG}-firefox-v{version}.zip"
+    added, _ = _zip_directory(unpacked_dir, zip_path)
     print(
         f"  [firefox] {zip_path.name} ({added} files, {zip_path.stat().st_size / (1024 * 1024):.2f} MB)"
     )
+    print(f"  [unpacked] {unpacked_dir}")
     if missing:
         print(f"    missing: {', '.join(missing)}")
-    return zip_path
+    return zip_path, unpacked_dir
 
 
 def build_chrome_package(root_dir: Path, ff_manifest: dict, archive_data: dict) -> tuple:
@@ -493,28 +496,8 @@ def build_chrome_package(root_dir: Path, ff_manifest: dict, archive_data: dict) 
         shutil.rmtree(unpacked_dir)
     unpacked_dir.mkdir(parents=True, exist_ok=True)
 
-    missing = []
-    for fname in sorted(CHROME_ROOT_FILES):
-        fp = root_dir / fname
-        if not fp.is_file():
-            if fname != "README.md":
-                missing.append(fname)
-            continue
-        dst = unpacked_dir / fname
-        if fname == "popup.js":
-            raw_popup = fp.read_text(encoding="utf-8")
-            if "globalThis.browser" not in raw_popup:
-                raw_popup = BROWSER_SHIM + "\n" + raw_popup
-            dst.write_text(raw_popup, encoding="utf-8")
-        else:
-            shutil.copy2(fp, dst)
-
-    for dname in ("data", "icons"):
-        dp = root_dir / dname
-        if dp.is_dir():
-            _copy_dir_filtered(dp, unpacked_dir / dname)
-        else:
-            missing.append(f"{dname}/")
+    missing = _stage_files(CHROME_FILES, unpacked_dir, patch_popup=True)
+    missing += _stage_assets(root_dir, unpacked_dir)
 
     chrome_manifest = build_chrome_manifest(ff_manifest)
     (unpacked_dir / "manifest.json").write_text(
@@ -525,8 +508,8 @@ def build_chrome_package(root_dir: Path, ff_manifest: dict, archive_data: dict) 
         json.dumps(rules, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
-    zip_path = dist_dir / f"chess-bot-archive-chrome-v{version}.zip"
-    added, raw_bytes = _zip_directory(unpacked_dir, zip_path)
+    zip_path = dist_dir / f"{PACKAGE_SLUG}-chrome-v{version}.zip"
+    added, _ = _zip_directory(unpacked_dir, zip_path)
     print(
         f"  [chrome]  {zip_path.name} ({added} files, {len(rules)} rules, {zip_path.stat().st_size / (1024 * 1024):.2f} MB)"
     )
@@ -536,12 +519,33 @@ def build_chrome_package(root_dir: Path, ff_manifest: dict, archive_data: dict) 
     return zip_path, unpacked_dir
 
 
+def compute_stats(root_dir: Path, archive_data: dict) -> dict:
+    groups = archive_data.get("botGroups", [])
+    bots = [b for g in groups for b in g.get("botPersonalities", [])]
+    partial = sum(1 for b in bots if b.get("_partialSpeech"))
+    with_speech = sum(1 for b in bots if b.get("_hasSpeech"))
+    books_dir = root_dir / "data" / "books"
+    books = len(list(books_dir.glob("*.bin"))) if books_dir.is_dir() else 0
+    return {
+        "groups": len(groups),
+        "bots": len(bots),
+        "speech": with_speech,
+        "speech_partial": partial,
+        "speech_full": with_speech - partial,
+        "silent": len(bots) - with_speech,
+        "books": books,
+    }
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Prepare speech data and build Firefox + Chrome packages.")
-    ap.add_argument("--archive", default="data/archived_bots.json", help="Path to data/archived_bots.json")
+    ap = argparse.ArgumentParser(description="Prepare speech data and build Noxium Firefox + Chrome packages.")
+    ap.add_argument(
+        "--archive",
+        default=str(REPO_ROOT / "data" / "archived_bots.json"),
+        help="Path to data/archived_bots.json",
+    )
     ap.add_argument("--skip-backfill", action="store_true", help="Skip speech backfill")
     ap.add_argument("--force", action="store_true", help="Overwrite existing speech files")
-    ap.add_argument("--tidy", action="store_true", help="Move non-extension files into a sibling backup folder")
     args = ap.parse_args()
 
     archive_path = Path(args.archive).resolve()
@@ -549,8 +553,8 @@ def main():
         print(f"Not found: {archive_path}")
         sys.exit(1)
 
-    root_dir = archive_path.parent.parent
-    manifest_path = root_dir / "manifest.json"
+    root_dir = REPO_ROOT
+    manifest_path = SRC_DIR / "firefox" / "manifest.json"
     if not manifest_path.is_file():
         print(f"Not found: {manifest_path}")
         sys.exit(1)
@@ -559,19 +563,26 @@ def main():
         print("Backfilling speech...")
         backfill_cat_bots(archive_path, force=args.force)
 
-    if args.tidy:
-        print("Tidying workspace...")
-        tidy_extension_root(root_dir)
-
     print("Checking icons...")
     ensure_chrome_png_icons(root_dir)
 
     print("Packaging builds...")
     ff_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     archive_data = json.loads(archive_path.read_text(encoding="utf-8"))
-    version = str(ff_manifest.get("version", "2.6.0")).strip()
 
-    build_firefox_package(root_dir, version)
+    stats = compute_stats(root_dir, archive_data)
+    ff_manifest["description"] = (
+        f"Unofficial archive of {stats['bots']} retired seasonal & event Chess.com bots (2021-2026) "
+        f"with {stats['books']} opening books & year filter tabs. Not affiliated with Chess.com."
+    )
+    print(
+        f"  [stats] {stats['groups']} groups, {stats['bots']} bots, {stats['speech']} with speech "
+        f"({stats['speech_full']} full + {stats['speech_partial']} partial), "
+        f"{stats['silent']} silent, {stats['books']} books"
+    )
+    print("  Keep README.md numbers in sync with the line above.")
+
+    build_firefox_package(root_dir, ff_manifest)
     build_chrome_package(root_dir, ff_manifest, archive_data)
 
 

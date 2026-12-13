@@ -1,4 +1,4 @@
-/* Chess.com Bot Archive — Toolbar Popup */
+/* Noxium: Toolbar Popup */
 'use strict';
 
 async function refresh() {
@@ -46,5 +46,13 @@ document.getElementById('btn-reload').addEventListener('click', async () => {
   }
   window.close();
 });
+
+try {
+  const verEl = document.getElementById('ver');
+  const v = browser.runtime.getManifest().version || '';
+  verEl.textContent = v ? 'v' + v : '';
+} catch (err) {
+  document.getElementById('ver').textContent = '';
+}
 
 refresh();

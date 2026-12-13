@@ -1,4 +1,4 @@
-/* Chess.com Bot Archive — Background Request Interceptor (Firefox) */
+/* Noxium: Background Request Interceptor (Firefox) */
 'use strict';
 
 let ARCHIVE_DATA = { meta: {}, botGroups: [] };
@@ -28,10 +28,10 @@ const ARCHIVE_LOAD_PROMISE = (async () => {
       }
     }
     console.log(
-      `[Bot Archive] Loaded ${ARCHIVE_DATA.botGroups.length} groups (${ARCHIVE_DATA.meta.botCount} bots, ${localSpeechCount} local speech files).`
+      `[Noxium] Loaded ${ARCHIVE_DATA.botGroups.length} groups (${ARCHIVE_DATA.meta.botCount} bots, ${localSpeechCount} local speech files).`
     );
   } catch (err) {
-    console.error('[Bot Archive] Failed to load data/archived_bots.json:', err);
+    console.error('[Noxium] Failed to load data/archived_bots.json:', err);
   }
 
   try {
@@ -44,7 +44,7 @@ const ARCHIVE_LOAD_PROMISE = (async () => {
       AVATAR_CACHE = stored.avatarCache;
     }
   } catch (err) {
-    console.warn('[Bot Archive] Could not read storage settings:', err);
+    console.warn('[Noxium] Could not read storage settings:', err);
   }
 
   hydrateMissingAvatars().catch(() => {});
@@ -102,7 +102,7 @@ async function hydrateMissingAvatars() {
           if (p && p.avatar) {
             AVATAR_CACHE[t.key] = p.avatar;
             changed = true;
-            console.log(`[Bot Archive] Hydrated avatar for ${t.key} from ${cand}`);
+            console.log(`[Noxium] Hydrated avatar for ${t.key} from ${cand}`);
             break;
           }
         }
@@ -299,7 +299,7 @@ browser.webRequest.onBeforeRequest.addListener(
           filter.write(rawBytes);
         }
       } catch (err) {
-        console.warn('[Bot Archive] Passthrough after error on', endpoint, err);
+        console.warn('[Noxium] Passthrough after error on', endpoint, err);
         recordIntercept({
           endpoint,
           method: details.method,

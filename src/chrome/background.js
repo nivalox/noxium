@@ -19,7 +19,7 @@ async function syncSpeechRuleset(isEnabled) {
         : { enableRulesetIds: [], disableRulesetIds: [SPEECH_RULESET_ID] }
     );
   } catch (err) {
-    console.warn('[Bot Archive] Failed updating speech ruleset:', err);
+    console.warn('[Noxium] Failed updating speech ruleset:', err);
   }
 }
 
@@ -28,7 +28,7 @@ const INIT_PROMISE = (async () => {
     const resp = await fetch(ext.runtime.getURL('data/archived_bots.json'));
     ARCHIVE_DATA = await resp.json();
   } catch (err) {
-    console.error('[Bot Archive] Failed to load data/archived_bots.json:', err);
+    console.error('[Noxium] Failed to load data/archived_bots.json:', err);
   }
 
   try {
@@ -41,7 +41,7 @@ const INIT_PROMISE = (async () => {
       AVATAR_CACHE = stored.avatarCache;
     }
   } catch (err) {
-    console.warn('[Bot Archive] Failed reading storage:', err);
+    console.warn('[Noxium] Failed reading storage:', err);
   }
 
   await syncSpeechRuleset(SETTINGS.enabled);

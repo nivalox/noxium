@@ -11,6 +11,16 @@
     zombaru: 'data/speech/Zombaru.txt',
   };
 
+  const LEAVE_MS = 140;
+  const ENTER_STAGGER_MS = 28;
+  const MAX_STAGGER = 12;
+  const reduceMotionQuery = globalThis.matchMedia ? globalThis.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let tabSwitchToken = 0;
+
+  function prefersReducedMotion() {
+    return Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+  }
+
   let enabled = true;
   let includeProfileOnly = true;
   let avatarCache = {};
@@ -148,7 +158,7 @@
         if (tabsRow) renderTabs(tabsRow);
       }
     } else if (dataRes.status === 'rejected') {
-      console.error('[Bot Archive] Failed to load archived_bots.json:', dataRes.reason);
+      console.error('[Noxium] Failed to load archived_bots.json:', dataRes.reason);
     }
 
     localSpeechUrls = speechMap;
@@ -197,7 +207,10 @@
         for (const el of tabsRow.querySelectorAll('.cba-tab')) {
           el.classList.toggle('cba-tab-active', isTabSelected(el.dataset.tab));
         }
-        applyFilter();
+        if (btn.scrollIntoView) {
+          btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        }
+        switchTabAnimated();
       });
       tabsRow.appendChild(btn);
     }
@@ -231,6 +244,40 @@
     return svg;
   }
 
+  function visibleAccordions() {
+    return Array.from(document.querySelectorAll('.bot-group-accordion-component')).filter(
+      (acc) => !acc.classList.contains('cba-hidden')
+    );
+  }
+
+  function playEnter(acc, index) {
+    acc.style.setProperty('--cba-i', String(Math.min(index, MAX_STAGGER)));
+    acc.classList.remove('cba-entering');
+    void acc.offsetWidth;
+    acc.classList.add('cba-entering');
+    const done = () => {
+      acc.classList.remove('cba-entering');
+      acc.style.removeProperty('--cba-i');
+    };
+    acc.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 320 + MAX_STAGGER * ENTER_STAGGER_MS);
+  }
+
+  function switchTabAnimated() {
+    const token = ++tabSwitchToken;
+    if (prefersReducedMotion()) {
+      applyFilter({ animateAll: false });
+      return;
+    }
+    const leaving = visibleAccordions();
+    for (const acc of leaving) acc.classList.add('cba-leaving');
+    setTimeout(() => {
+      if (token !== tabSwitchToken) return;
+      for (const acc of leaving) acc.classList.remove('cba-leaving');
+      applyFilter({ animateAll: true });
+    }, leaving.length ? LEAVE_MS : 0);
+  }
+
   function ensureToolbar(container) {
     if (!enabled) {
       const old = document.getElementById('cba-toolbar');
@@ -249,7 +296,7 @@
 
     const titleSpan = document.createElement('span');
     titleSpan.className = 'cba-brand';
-    titleSpan.textContent = 'Bot Archive';
+    titleSpan.textContent = 'Noxium';
 
     const countSpan = document.createElement('span');
     countSpan.id = 'cba-count-badge';
@@ -335,7 +382,10 @@
     titleEl.appendChild(pill);
   }
 
-  function applyFilter() {
+  function applyFilter(opts) {
+    const animateAll = Boolean(opts && opts.animateAll);
+    const animate = !prefersReducedMotion();
+    document.documentElement.classList.toggle('cba-on', enabled);
     const container = findAccordionContainer();
     if (!container) return;
 
@@ -344,6 +394,7 @@
     const accordions = Array.from(document.querySelectorAll('.bot-group-accordion-component'));
     let visibleGroups = 0;
     let archiveGroupsFound = 0;
+    let enterIndex = 0;
 
     for (const acc of accordions) {
       const rowWrapper = acc.closest('[data-group-uuid]') || acc.parentElement || acc;
@@ -384,9 +435,13 @@
       }
 
       const show = searchQuery ? searchMatch : tabMatch;
+      const wasHidden = acc.classList.contains('cba-hidden');
       rowWrapper.classList.toggle('cba-hidden', !show);
       acc.classList.toggle('cba-hidden', !show);
-      if (show) visibleGroups++;
+      if (show) {
+        visibleGroups++;
+        if (animate && (animateAll || wasHidden)) playEnter(acc, enterIndex++);
+      }
     }
 
     const featuredCard = document.querySelector(

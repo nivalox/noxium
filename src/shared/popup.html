@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Bot Archive (for Chess.com)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Noxium</title>
   <style>
     body {
       width: 320px;
@@ -12,6 +13,24 @@
       color: #f0f0f0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       font-size: 13px;
+      box-sizing: border-box;
+    }
+    @media (max-width: 480px), (pointer: coarse) {
+      body {
+        width: auto;
+        max-width: 100%;
+        min-height: 100vh;
+        padding: 18px 16px;
+        font-size: 15px;
+      }
+      h1 { font-size: 18px; }
+      .sub { font-size: 13px; }
+      .stat b { font-size: 20px; }
+      .stat span { font-size: 12px; }
+      .toggle-row { min-height: 44px; align-items: center; }
+      .toggle-row input[type="checkbox"] { width: 22px; height: 22px; }
+      .primary { min-height: 46px; font-size: 15px; }
+      #rpc-log { font-size: 12px; }
     }
     h1 {
       margin: 0 0 4px;
@@ -126,7 +145,7 @@
   </style>
 </head>
 <body>
-  <h1>Bot Archive <span class="ver">v2.6</span></h1>
+  <h1>Noxium <span class="ver" id="ver"></span></h1>
   <div class="sub">2021–2026 retired seasonal &amp; event bots</div>
 
   <div class="stats">

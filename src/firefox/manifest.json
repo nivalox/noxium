@@ -1,12 +1,15 @@
 {
   "manifest_version": 2,
-  "name": "Bot Archive (for Chess.com)",
-  "version": "2.6.0",
-  "description": "Unofficial archive of 256 retired seasonal & event bots (2021\u20132026) with 98 opening books & year filter tabs. Compatible with Chess.com (not affiliated).",
+  "name": "Noxium",
+  "version": "2.7.0",
+  "description": "Unofficial archive of 256 retired seasonal & event Chess.com bots (2021-2026) with 97 opening books & year filter tabs. Not affiliated with Chess.com.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "chess-bot-archive@custom.local",
+      "id": "noxium@custom.local",
       "strict_min_version": "109.0"
+    },
+    "gecko_android": {
+      "strict_min_version": "113.0"
     }
   },
   "icons": {
@@ -43,7 +46,7 @@
   ],
   "browser_action": {
     "default_icon": "icons/icon.svg",
-    "default_title": "Bot Archive (for Chess.com)",
+    "default_title": "Noxium",
     "default_popup": "popup.html"
   },
   "web_accessible_resources": [
