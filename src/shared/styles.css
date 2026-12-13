@@ -1,5 +1,10 @@
 /* Noxium: Native Sidebar UI Styling */
 #cba-toolbar {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  contain: inline-size;
   padding: 2px 0 10px;
   margin: 0 0 6px;
   background: transparent;
@@ -29,6 +34,9 @@
 }
 
 .cba-tabs {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
@@ -82,6 +90,8 @@
 }
 
 .cba-search-wrap {
+  box-sizing: border-box;
+  max-width: 100%;
   position: relative;
   display: flex;
   align-items: center;
@@ -258,7 +268,15 @@
 /* Mobile and touch */
 @media (max-width: 768px), (pointer: coarse) {
   #cba-toolbar {
-    padding-bottom: 12px;
+    padding: 2px 10px 12px;
+    overflow: hidden;
+  }
+
+  .cba-on .bot-group-list-scroll,
+  .cba-on .bot-group-accordion-component {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .cba-brand {
