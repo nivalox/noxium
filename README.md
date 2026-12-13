@@ -104,7 +104,7 @@ Almost certainly not. This extension only runs on `/play/computer` to restore re
 <details>
 <summary><b>Does this work on mobile (iOS / Android)?</b></summary>
 
-No-this extension is built for desktop browsers only, and mobile support is not planned.
+Yes-this extension is built for desktop and mobile browsers, and mobile support is actively being worked on.
 </details>
 
 <details>
