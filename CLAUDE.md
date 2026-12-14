@@ -59,5 +59,5 @@ Bots flagged `_isCustom` use a base64 PNG for `imageUrl` and `avatarWithoutBackg
 
 ## Known limits
 
-- Mobile support is experimental. Only Firefox for Android is plausible, and it has not been tested on a device.
+- Mobile works on Android (tested on Lemur Browser) and is under active development. Firefox for Android is untested, and iOS is unsupported.
 - Chess.com can change its markup at any time. The content script depends on class names such as `.bot-group-accordion-component` and the attribute `data-bot-selection-name`. If the UI stops appearing, check those selectors first.

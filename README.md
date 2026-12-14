@@ -4,7 +4,7 @@ An unofficial Firefox & Chrome extension that restores **258 retired seasonal & 
 
 > [!NOTE]
 > **Desktop first:** Firefox, Chrome, Edge, and Brave on desktop are the supported targets.
-> **Mobile (experimental):** Firefox for Android can run the Firefox build and the UI now adapts to small touch screens, but it has not been tested on a device and Chess.com's mobile layout may not match the selectors this extension uses. Chrome on Android and iOS browsers do not support these extensions.
+> **Mobile:** works on Android in browsers that support extensions (tested on Lemur Browser) and is actively being worked on. iOS browsers aren't supported yet.
 
 > **Disclaimer:** This is an independent, non-commercial fan project. It is **not affiliated with, endorsed by, or sponsored by Chess.com**. It only modifies the computer-bot selection page and does not provide engine assistance, move suggestions, or anything affecting live games against human players.
 
@@ -21,7 +21,7 @@ An unofficial Firefox & Chrome extension that restores **258 retired seasonal & 
 
 ## Installation (Firefox)
 
-1. Download the latest Firefox `.zip` from the [Releases](https://github.com/customlol/noxium/releases) page (don't use the green **Code → Download ZIP** button).
+1. Download the latest Firefox `.zip` from the [Releases](https://github.com/nivalox/noxium/releases/latest) page (don't use the green **Code → Download ZIP** button).
 2. Extract the archive into your extension folder.
 3. Open `about:debugging#/runtime/this-firefox` in Firefox.
 4. Click **Load Temporary Add-on...** and select `manifest.json` (or click **Reload** if updating).
@@ -29,7 +29,7 @@ An unofficial Firefox & Chrome extension that restores **258 retired seasonal & 
 
 ## Installation (Chrome/Edge/Brave)
 
-1. Download the latest Chrome `.zip` from the [Releases](https://github.com/customlol/noxium/releases) page (don't use the green **Code → Download ZIP** button).
+1. Download the latest Chrome `.zip` from the [Releases](https://github.com/nivalox/noxium/releases/latest) page (don't use the green **Code → Download ZIP** button).
 2. Extract the archive into its own folder (make sure `manifest.json` sits directly inside the folder you pick, not nested one level deeper).
 3. Open `chrome://extensions` in Chrome (or `edge://extensions` / `brave://extensions` on Chromium-based browsers).
 4. Turn on **Developer mode** in the top-right corner.
@@ -129,13 +129,13 @@ Almost certainly not. This extension only runs on `/play/computer` to restore re
 <details>
 <summary><b>Does this work on mobile (iOS / Android)?</b></summary>
 
-No-this extension is built for desktop browsers only, and mobile support is not planned.
+Yes, and it's actively being worked on! The UI adapts to small touch screens. On Android, load the Chrome `.zip` in a browser that supports extensions (tested on Lemur Browser). iOS browsers aren't supported yet.
 </details>
 
 <details>
 <summary><b>Does this work on Edge, Brave, or Opera?</b></summary>
 
-Yes! Use the **Chrome** `.zip` from the [Releases](https://github.com/customlol/noxium/releases) page and load it unpacked at `edge://extensions`, `brave://extensions`, or `opera://extensions`.
+Yes! Use the **Chrome** `.zip` from the [Releases](https://github.com/nivalox/noxium/releases/latest) page and load it unpacked at `edge://extensions`, `brave://extensions`, or `opera://extensions`.
 </details>
 
 <details>
@@ -153,7 +153,7 @@ Older pre-v2 bots loaded their dialogue dynamically instead of using standalone 
 <details>
 <summary><b>Chrome says "Manifest file is missing or unreadable" - how do I fix it?</b></summary>
 
-Make sure you downloaded the **Chrome** `.zip` from the [Releases](https://github.com/customlol/noxium/releases) page (not the green **Code → Download ZIP** button), extracted it first, and selected the folder that directly contains `manifest.json`.
+Make sure you downloaded the **Chrome** `.zip` from the [Releases](https://github.com/nivalox/noxium/releases/latest) page (not the green **Code → Download ZIP** button), extracted it first, and selected the folder that directly contains `manifest.json`.
 </details>
 
 <details>
