@@ -1,6 +1,6 @@
 # Noxium
 
-An unofficial Firefox & Chrome extension that restores **256 retired seasonal & event bots** across **54 groups** (2021–2026) directly into `chess.com/play/computer`, complete with year filter tabs and live dialogue for **225 bots**.
+An unofficial Firefox & Chrome extension that restores **258 retired seasonal & event bots** across **54 groups** (2021–2026) directly into `chess.com/play/computer`, complete with year filter tabs and live dialogue for **227 bots**.
 
 > [!NOTE]
 > **Desktop first:** Firefox, Chrome, Edge, and Brave on desktop are the supported targets.
@@ -9,12 +9,13 @@ An unofficial Firefox & Chrome extension that restores **256 retired seasonal & 
 > **Disclaimer:** This is an independent, non-commercial fan project. It is **not affiliated with, endorsed by, or sponsored by Chess.com**. It only modifies the computer-bot selection page and does not provide engine assistance, move suggestions, or anything affecting live games against human players.
 
 ## Features
-- **256 Archived Bots / 54 Groups** spanning 2021–2026 (including Holiday, Halloween, Mom Bots, Moo Deng, Chess Divers, Kingdom Chess, A.I. Bots, and more).
-- **225 Bots with Live Speech** (220 complete, 5 partial) served from official dialogue assets.
+- **258 Archived Bots / 54 Groups** spanning 2021–2026 (including Holiday, Halloween, Mom Bots, Moo Deng, Chess Divers, Kingdom Chess, A.I. Bots, and more).
+- **227 Bots with Live Speech** (222 complete, 5 partial) served from official dialogue assets.
 - **97 Opening Books** bundled for bot personalities.
 - **Year Filter Tabs** injected cleanly into `/play/computer`.
 - **Smooth Motion:** year tabs cross-fade the group list, groups stagger in, and bots fade in when a group opens (respects your reduced-motion setting).
 - **Touch Friendly UI:** horizontally scrolling year tabs, larger tap targets, and a responsive popup.
+- **Custom Bots:** make your own custom bots with `scripts/add_custom_bot.py` (see below).
 - **Popup Controls** to toggle archive injection, show/hide pre-v2 (2021–2023) profile-only bots, and inspect RPC calls.
 
 
@@ -38,9 +39,32 @@ An unofficial Firefox & Chrome extension that restores **256 retired seasonal & 
 ## Video Tutorial for both Chrome and Firefox if you are confused.
 [![Watch the installation tutorial](https://img.youtube.com/vi/rmAW2gFFCG8/hqdefault.jpg)](https://www.youtube.com/watch?v=rmAW2gFFCG8)
 
+## Video Tutorial for making custom bots if you are confused.
+[![Watch the custom bot tutorial](https://img.youtube.com/vi/Z88WVRQGUoQ/hqdefault.jpg)](https://www.youtube.com/watch?v=Z88WVRQGUoQ)
+
+The video shows the original script. In this repo it lives at `scripts/add_custom_bot.py`, so run it from the repo root.
+
+## Making Custom Bots
+
+```bash
+# Interactive mode (prompts for name, image, rating, group, speech lines)
+python scripts/add_custom_bot.py
+
+# One-liner
+python scripts/add_custom_bot.py --name "Dehydrated Martin" --image ./martin.png --rating 250 --group "Meme Bots" --year Extras --description "Please give me water."
+
+# Reuse another bot's voice lines
+python scripts/add_custom_bot.py --name "Evil Mittens" --image ./mittens.png --rating 300 --speech-alias MittensBot
+
+# Remove a custom bot
+python scripts/add_custom_bot.py --remove custom-dehydrated-martin-BOT
+```
+
+Images are embedded as 200x200 data URIs (install Pillow with `pip install pillow` to auto-resize). The script updates `data/archived_bots.json` and rebuilds the packages in `dist/`; pass `--no-build` to skip the rebuild. Run `--help` for every option.
+
 ## Missing Dialogue / Lost Media Callout
 
-**220 of 256** archived bots include their complete original Chess.com v2 speech files, and **5** additional bots (**Scaredy Cat**, **Angry Cat**, **Mr. Grumpers**, **Catspurrov**, and **M3GAN**) include partial verbatim dialogue restored from 2023 community logs.
+**222 of 258** archived bots include their complete original Chess.com v2 speech files, and **5** additional bots (**Scaredy Cat**, **Angry Cat**, **Mr. Grumpers**, **Catspurrov**, and **M3GAN**) include partial verbatim dialogue restored from 2023 community logs.
 
 The remaining **31 pre-v2 bots** (2021–2023) used Chess.com's legacy inline `phraseList` system loaded dynamically into `sessionStorage` (`bot-personalities-data-...`) rather than standalone `speech-assets.chess.com` files, and their raw payloads were never captured by public web archives. They are still 100% playable with their ratings, styles, and avatars, just silent in chat.
 
@@ -72,7 +96,8 @@ noxium/
 │   └── speech/         encrypted dialogue files
 ├── icons/              SVG source and Chrome PNG sizes
 ├── scripts/
-│   └── release_prep.py build and packaging script
+│   ├── release_prep.py     build and packaging script
+│   └── add_custom_bot.py   create custom bots (adds to data/archived_bots.json)
 ├── dist/               build output (git ignored)
 ├── README.md
 └── LICENSE
@@ -104,7 +129,7 @@ Almost certainly not. This extension only runs on `/play/computer` to restore re
 <details>
 <summary><b>Does this work on mobile (iOS / Android)?</b></summary>
 
-Yes-this extension is built for desktop and mobile browsers, and mobile support is actively being worked on.
+No-this extension is built for desktop browsers only, and mobile support is not planned.
 </details>
 
 <details>

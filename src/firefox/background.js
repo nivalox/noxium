@@ -7,6 +7,9 @@ let SETTINGS = {
   includeProfileOnly: true,
 };
 let LAST_INTERCEPTS = [];
+// Bots that reuse another bot's voice lines: slug -> slug whose speech file is served
+const SPEECH_ALIASES = {};
+
 const LOCAL_SPEECH_FILES = {
   "zotez": "data/speech/Zotez.txt",
   "zombianobot": "data/speech/ZombianoBot.txt",
@@ -21,6 +24,9 @@ const ARCHIVE_LOAD_PROMISE = (async () => {
     let localSpeechCount = 0;
     for (const g of ARCHIVE_DATA.botGroups || []) {
       for (const b of g.botPersonalities || []) {
+        if (b && b.username && b._speechAlias) {
+          SPEECH_ALIASES[b.username.toLowerCase()] = String(b._speechAlias).toLowerCase();
+        }
         if (b && b.username && b._localSpeech) {
           LOCAL_SPEECH_FILES[b.username.toLowerCase()] = b._localSpeech;
           localSpeechCount++;
@@ -72,6 +78,7 @@ function sanitizeBotForChessCom(bot) {
   delete clean._avatarProfiles;
   delete clean._localSpeech;
   delete clean._isCustom;
+  delete clean._speechAlias;
   return clean;
 }
 
@@ -347,8 +354,22 @@ browser.webRequest.onBeforeRequest.addListener(
     const m = details.url.match(/\/encrypted\/([^/?#]+)(?:\/|$)/i);
     if (!m) return;
     const slugLower = decodeURIComponent(m[1]).toLowerCase();
-    const localPath = LOCAL_SPEECH_FILES[slugLower];
-    if (!localPath) return;
+    const aliasSlug = SPEECH_ALIASES[slugLower];
+    const localPath = LOCAL_SPEECH_FILES[aliasSlug || slugLower];
+    if (!localPath) {
+      if (!aliasSlug) return;
+      recordIntercept({
+        endpoint: `speech/${m[1]}`,
+        method: details.method,
+        bytes: 0,
+        keys: ['alias_v2_speech'],
+        mode: `speech-alias -> ${aliasSlug}`,
+        injectedCount: 1,
+      });
+      return {
+        redirectUrl: details.url.replace(/\/encrypted\/[^/?#]+/i, `/encrypted/${aliasSlug}`),
+      };
+    }
     recordIntercept({
       endpoint: `speech/${m[1]}`,
       method: details.method,

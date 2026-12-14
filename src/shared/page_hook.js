@@ -67,6 +67,11 @@
     }
   }
 
+  function swapSpeechSlug(rawUrl, newSlug) {
+    const abs = resolveAbsUrl(rawUrl) || rawUrl;
+    return abs.replace(/(speech-assets\.chess\.com\/encrypted\/)[^/?#]+/i, '$1' + encodeURIComponent(newSlug));
+  }
+
   function sanitizeBotForChessCom(bot, avatarCache) {
     const clean = Object.assign({}, bot);
     const cachedAv = avatarCache && avatarCache[(clean.username || '').toLowerCase()];
@@ -264,6 +269,18 @@
         });
         return origFetch(localUrl);
       }
+      const aliasSlug = cfg && cfg.enabled && cfg.speechAliases && cfg.speechAliases[speechSlug];
+      if (aliasSlug) {
+        reportIntercept({
+          endpoint: `speech/${speechSlug}`,
+          method,
+          bytes: 0,
+          keys: ['alias_v2_speech'],
+          mode: `speech-alias -> ${aliasSlug}`,
+          injectedCount: 1,
+        });
+        return origFetch(swapSpeechSlug(reqUrl, aliasSlug), init);
+      }
       return origFetch(input, init);
     }
 
@@ -318,6 +335,10 @@
         injectedCount: 1,
       });
       return origXhrOpen.call(this, method, localUrl, async !== false, user, password);
+    }
+    const xhrAlias = speechSlug && CONFIG && CONFIG.enabled && CONFIG.speechAliases && CONFIG.speechAliases[speechSlug];
+    if (xhrAlias) {
+      return origXhrOpen.call(this, method, swapSpeechSlug(this._cbaUrl, xhrAlias), async !== false, user, password);
     }
 
     return origXhrOpen.apply(this, arguments);

@@ -15,6 +15,7 @@ Run from anywhere: python scripts/release_prep.py
 import argparse
 import base64
 import json
+import re
 import math
 import shutil
 import struct
@@ -315,8 +316,39 @@ def build_chrome_speech_rules(root_dir: Path, archive_data: dict) -> list:
             if uname and rel:
                 slug_to_rel[uname.lower()] = rel
 
+    slug_to_alias = {}
+    for g in archive_data.get("botGroups", []):
+        for b in g.get("botPersonalities", []):
+            uname = (b.get("username") or "").strip().lower()
+            alias = (b.get("_speechAlias") or "").strip().lower()
+            if uname and alias and uname != alias:
+                slug_to_alias[uname] = alias
+                if alias in slug_to_rel and uname not in slug_to_rel:
+                    slug_to_rel[uname] = slug_to_rel[alias]
+
     rules = []
     rule_id = 1
+    for slug_lower, alias in sorted(slug_to_alias.items()):
+        if slug_lower in slug_to_rel:
+            continue
+        rules.append(
+            {
+                "id": rule_id,
+                "priority": 1,
+                "action": {
+                    "type": "redirect",
+                    "redirect": {
+                        "regexSubstitution": f"https://speech-assets.chess.com/encrypted/{urllib.parse.quote(alias, safe='-_.')}/\\1"
+                    },
+                },
+                "condition": {
+                    "regexFilter": f"^https://speech-assets\\.chess\\.com/encrypted/{re.escape(urllib.parse.quote(slug_lower, safe='-_.'))}/(.*)$",
+                    "isUrlFilterCaseSensitive": False,
+                    "resourceTypes": ["xmlhttprequest", "other"],
+                },
+            }
+        )
+        rule_id += 1
     for slug_lower, rel_path in sorted(slug_to_rel.items()):
         clean_rel = rel_path.lstrip("/")
         if not (root_dir / clean_rel).is_file():

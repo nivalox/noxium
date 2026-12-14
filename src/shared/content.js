@@ -26,6 +26,7 @@
   let avatarCache = {};
   let archiveData = null;
   let localSpeechUrls = {};
+  let speechAliases = {};
   let configReady = false;
 
   let availableTabs = DEFAULT_YEARS.slice();
@@ -70,6 +71,7 @@
             avatarCache,
             archiveData,
             localSpeechUrls,
+            speechAliases,
           },
         },
         window.location.origin
@@ -128,6 +130,7 @@
     }
 
     const speechMap = {};
+    const aliasMap = {};
     for (const [slug, relPath] of Object.entries(LOCAL_SPEECH_DEFAULTS)) {
       speechMap[slug] = ext.runtime.getURL(relPath);
     }
@@ -150,6 +153,9 @@
           if (b && b.username && b._localSpeech) {
             speechMap[b.username.toLowerCase()] = ext.runtime.getURL(b._localSpeech);
           }
+          if (b && b.username && b._speechAlias) {
+            aliasMap[b.username.toLowerCase()] = String(b._speechAlias).toLowerCase();
+          }
         }
       }
       if (foundYears.length > 0) {
@@ -161,6 +167,10 @@
       console.error('[Noxium] Failed to load archived_bots.json:', dataRes.reason);
     }
 
+    for (const [slug, target] of Object.entries(aliasMap)) {
+      if (!speechMap[slug] && speechMap[target]) speechMap[slug] = speechMap[target];
+    }
+    speechAliases = aliasMap;
     localSpeechUrls = speechMap;
     configReady = true;
     postConfigToPageHook();

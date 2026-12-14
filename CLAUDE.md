@@ -14,7 +14,7 @@ src/chrome/     background.js (MV3 service worker)
 src/shared/     content.js, page_hook.js, popup.html, popup.js, styles.css
 data/           archived_bots.json, books/*.bin, speech/*.txt
 icons/          icon.svg plus Chrome PNG sizes
-scripts/        release_prep.py
+scripts/        release_prep.py (build), add_custom_bot.py (add or remove custom bots)
 dist/           build output, git ignored, never edit by hand
 ```
 
@@ -25,6 +25,7 @@ The repo root is not a loadable extension. Always build first.
 ```bash
 python scripts/release_prep.py --skip-backfill   # build Firefox and Chrome into dist/
 python scripts/release_prep.py --force           # also regenerate partial cat bot speech files
+python scripts/add_custom_bot.py                 # add a custom bot (interactive), then rebuilds dist/
 ```
 
 Load `dist/firefox-unpacked/` (about:debugging) or `dist/chrome-unpacked/` (chrome://extensions, Developer mode) to test. There is no automated test suite; verify manually on `chess.com/play/computer` after a hard reload.
@@ -50,7 +51,11 @@ Load `dist/firefox-unpacked/` (about:debugging) or `dist/chrome-unpacked/` (chro
 
 Counts (bots, groups, speech, books) appear in `README.md` and the manifest description. The build computes the real values and prints them as a `[stats]` line; the built manifest description uses them automatically. After any change to `data/`, update the numbers in `README.md` to match that line, and the static description in `src/firefox/manifest.json`.
 
-Current values: 54 groups, 256 bots, 225 with speech (220 full, 5 partial), 31 silent, 97 books.
+Current values: 54 groups, 258 bots, 227 with speech (222 full, 5 partial), 31 silent, 97 books.
+
+## Custom bots
+
+Bots flagged `_isCustom` use a base64 PNG for `imageUrl` and `avatarWithoutBackground` (200x200, transparent background). Speech comes from `_localSpeech` (a file in `data/speech/`) or `_speechAlias` (the username of another bot whose voice lines to reuse, for example Evil Mittens uses `MittensBot`). `scripts/add_custom_bot.py` creates these (use `--speech-alias` for the alias case); it came from the upstream repo and was ported to this layout. Aliases are handled by the Firefox background redirect, the page hook, and generated Chrome `declarativeNetRequest` rules.
 
 ## Known limits
 
